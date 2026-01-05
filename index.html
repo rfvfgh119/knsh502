@@ -1,0 +1,963 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>六號叔叔說故事 - 社會科神出題測驗 (康軒版)</title>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <style>
+        :root {
+            --primary-color: #FF8C00; /* Uncle Six Orange */
+            --secondary-color: #FFFAF0;
+            --text-color: #333;
+            --accent-color: #2E8B57; /* 預設綠色 */
+            --wrong-color: #DC143C;
+            --base-font-size: 18px;
+        }
+
+        body {
+            font-family: "Microsoft JhengHei", "Heiti TC", sans-serif;
+            background-color: #f4f4f9;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            min-height: 100vh;
+            background-image: radial-gradient(#e0e0e0 1px, transparent 1px);
+            background-size: 20px 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            width: 100%;
+            max-width: 800px;
+            padding: 30px;
+            position: relative;
+        }
+
+        /* --- 頂部功能列 --- */
+        .top-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            border-bottom: 1px dashed #ccc;
+            padding-bottom: 10px;
+        }
+
+        .settings-area label {
+            font-size: 14px;
+            cursor: pointer;
+            user-select: none;
+            display: flex;
+            align-items: center;
+        }
+        
+        .settings-area input[type="checkbox"] {
+            margin-right: 5px;
+            transform: scale(1.2);
+        }
+
+        .font-controls button {
+            background: #eee;
+            border: 1px solid #ccc;
+            padding: 5px 10px;
+            cursor: pointer;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+        
+        .font-controls button.active {
+            background: var(--primary-color);
+            color: white;
+            border-color: var(--primary-color);
+        }
+
+        /* --- 主標題 --- */
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+            border-bottom: 3px solid var(--primary-color);
+            padding-bottom: 10px;
+        }
+
+        h1 {
+            color: var(--primary-color);
+            margin: 0;
+            font-size: 28px;
+            letter-spacing: 2px;
+        }
+
+        h2 {
+            color: #555;
+            font-size: 18px;
+            margin-top: 10px;
+        }
+
+        /* --- 模式選擇 --- */
+        .mode-selection {
+            text-align: center;
+            margin-top: 50px;
+        }
+
+        .btn {
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            margin: 10px;
+            border-radius: 50px;
+            font-size: 18px;
+            cursor: pointer;
+            transition: transform 0.1s, box-shadow 0.1s;
+            box-shadow: 0 4px 0 #cc7000;
+        }
+
+        .btn:active {
+            transform: translateY(4px);
+            box-shadow: 0 0 0 #cc7000;
+        }
+
+        .btn-stage {
+            background-color: #9370DB;
+            box-shadow: 0 4px 0 #6A5ACD;
+        }
+        
+        .btn-review {
+            background-color: #DC143C; /* 紅色 */
+            box-shadow: 0 4px 0 #8B0000;
+        }
+
+        .btn-social {
+            display: inline-block;
+            margin: 5px;
+            text-decoration: none;
+            font-size: 16px;
+            padding: 10px 20px;
+        }
+        
+        .btn-yt { background-color: #FF0000; box-shadow: 0 4px 0 #cc0000; }
+        .btn-pod { background-color: #8A2BE2; box-shadow: 0 4px 0 #4B0082; }
+
+        .btn-secondary {
+            background-color: var(--accent-color);
+            box-shadow: 0 4px 0 #1e5c39;
+        }
+
+        .quiz-area {
+            display: none;
+        }
+
+        /* --- 進度條優化 --- */
+        .progress-bar {
+            width: 100%;
+            background-color: #eee;
+            border-radius: 10px;
+            overflow: hidden;
+            margin-bottom: 20px;
+            height: 12px;
+            box-shadow: inset 0 1px 3px rgba(0,0,0,0.1);
+        }
+
+        .progress-fill {
+            height: 100%;
+            background-color: var(--accent-color);
+            width: 0%;
+            transition: width 0.3s, background-color 0.3s;
+        }
+
+        .question-card {
+            background-color: var(--secondary-color);
+            padding: 25px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            font-size: var(--base-font-size);
+            line-height: 1.6;
+            font-weight: bold;
+            border: 2px solid #eee;
+        }
+
+        .options-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 12px;
+        }
+
+        @media (min-width: 600px) {
+            .options-grid {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+
+        .option-btn {
+            background-color: white;
+            border: 2px solid #ddd;
+            padding: 15px;
+            border-radius: 8px;
+            text-align: left;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-size: calc(var(--base-font-size) * 0.9);
+            position: relative;
+        }
+
+        .option-btn:hover {
+            border-color: var(--primary-color);
+            background-color: #fff8e1;
+        }
+
+        .option-btn.correct {
+            background-color: #d4edda;
+            border-color: #28a745;
+            color: #155724;
+        }
+
+        .option-btn.wrong {
+            background-color: #f8d7da;
+            border-color: #dc3545;
+            color: #721c24;
+            opacity: 0.6;
+        }
+
+        .feedback-area {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 8px;
+            display: none;
+            font-size: var(--base-font-size);
+            font-weight: bold;
+            animation: popIn 0.3s ease-out;
+        }
+        
+        @keyframes popIn {
+            0% { transform: scale(0.8); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        .feedback-correct {
+            background-color: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .feedback-wrong {
+            background-color: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        .score-board {
+            text-align: center;
+            display: none;
+        }
+
+        .final-score {
+            font-size: 60px;
+            color: var(--primary-color);
+            font-weight: bold;
+            margin: 10px 0;
+            text-shadow: 2px 2px 0px #eee;
+        }
+
+        .review-section {
+            margin-top: 20px; 
+            text-align: left; 
+            background: #fff; 
+            padding: 20px; 
+            border-radius: 10px;
+            border: 2px solid #eee;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .review-item {
+            margin-bottom: 15px;
+            padding-bottom: 15px;
+            border-bottom: 1px dashed #ccc;
+        }
+        
+        .stage-modal {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.8);
+            z-index: 999;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+            color: white;
+        }
+
+        .footer {
+            margin-top: 30px;
+            text-align: center;
+            font-size: 12px;
+            color: #888;
+        }
+
+        #next-btn {
+            display: none;
+            width: 100%;
+            margin-top: 20px;
+        }
+        
+        #combo-display {
+            font-weight: bold;
+            color: #FF8C00;
+            margin-left: 10px;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="top-bar">
+        <div class="settings-area">
+            <label>
+                <input type="checkbox" id="sound-toggle" checked>
+                🔊 音效與特效
+            </label>
+        </div>
+        <div class="font-controls">
+            字體：
+            <button onclick="setFontSize('small')">小</button>
+            <button onclick="setFontSize('medium')" class="active">中</button>
+            <button onclick="setFontSize('large')">大</button>
+        </div>
+    </div>
+
+    <header>
+        <h1>六號叔叔說故事</h1>
+        <h2>期末神之複習(魔王版)</h2>
+        <p>測驗範圍：<span id="scope-name">康軒社會5上期末考</span></p>
+    </header>
+
+    <div id="start-screen" class="mode-selection">
+        <h3>🚀 請選擇挑戰模式</h3>
+        <p>準備好征服歷史了嗎?</p>
+        
+        <div style="margin-bottom: 20px;">
+            <button class="btn btn-stage" onclick="startGame(200, true)">🏰 闖關模式 (200題/分段)</button>
+        </div>
+        <hr style="width:50%; margin: 20px auto; border-top: 1px dashed #ccc;">
+        <div>
+            <button class="btn" onclick="startGame(50)">速測 50 題</button>
+            <button class="btn" onclick="startGame(100)">挑戰 100 題</button>
+            <button class="btn" onclick="startGame(200)">全卷 200 題</button>
+        </div>
+    </div>
+
+    <div id="stage-modal" class="stage-modal">
+        <h2 style="color: #FFD700; font-size: 40px;">🎉 關卡完成！</h2>
+        <p style="font-size: 24px;">休息一下，喝口水吧！</p>
+        <div style="font-size: 80px;">☕</div>
+        <button class="btn" onclick="continueStage()">繼續下一關</button>
+    </div>
+
+    <div id="quiz-area" class="quiz-area">
+        <div class="progress-bar">
+            <div id="progress-fill" class="progress-fill"></div>
+        </div>
+        <div style="display:flex; justify-content:space-between; margin-bottom: 10px; font-size: 14px; color: #666;">
+            <span>
+                <span id="mode-badge" style="background:var(--primary-color); color:white; padding:2px 6px; border-radius:4px; font-size:12px; display:none;">闖關中</span>
+                <span id="combo-display">🔥 連對 0 題！</span>
+            </span>
+            <span>題數：<span id="current-question-num">1</span> / <span id="total-question-num">100</span></span>
+        </div>
+        
+        <div id="question-card" class="question-card">
+            題目載入中...
+        </div>
+
+        <div id="options-grid" class="options-grid">
+            </div>
+
+        <div id="feedback" class="feedback-area"></div>
+        <button id="next-btn" class="btn btn-secondary" onclick="nextQuestion()">下一題</button>
+    </div>
+
+    <div id="results-screen" class="score-board">
+        <h3>🏁 測驗結束！</h3>
+        <p>你的得分是：</p>
+        <div id="final-score" class="final-score">0</div>
+        <p id="comment">評語載入中...</p>
+        
+        <div style="display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin: 20px 0;">
+            <button id="review-wrong-btn" class="btn btn-review" onclick="startReviewMode()" style="display:none;">🎯 只複習錯題</button>
+            <button class="btn" onclick="location.reload()">🔄 回到首頁重新開始</button>
+        </div>
+
+        <div style="margin: 20px 0;">
+            <p>更多精彩內容請關注：</p>
+            <a href="https://youtu.be/RV1PP7NQogA" target="_blank" class="btn btn-social btn-yt">📺 六號叔叔 YouTube</a>
+            <a href="https://open.spotify.com/show/4ms9zXF8yKaXJGyMXebW1C" target="_blank" class="btn btn-social btn-pod">🎙️ 收聽 Podcast</a>
+        </div>
+
+        <div id="review-area" class="review-section" style="display:none;">
+            <h4 style="color:var(--wrong-color); border-bottom: 2px solid var(--wrong-color); padding-bottom:10px;">📖 錯題解析列表</h4>
+            <div id="review-list"></div>
+        </div>
+    </div>
+
+    <div class="footer">
+        Generated by 社會科：神出題生成機 PLUS | Modified by 六號叔叔團隊
+    </div>
+</div>
+
+<script>
+    // ---------------- 音效系統 (修復版) ----------------
+    let audioCtx = null;
+
+    function initAudio() {
+        if (!audioCtx) {
+            audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        if (audioCtx.state === 'suspended') {
+            audioCtx.resume();
+        }
+    }
+    
+    function playSound(type) {
+        const soundToggle = document.getElementById('sound-toggle');
+        if (soundToggle && !soundToggle.checked) return;
+
+        if (!audioCtx) {
+            initAudio();
+        }
+        if (audioCtx.state === 'suspended') {
+            audioCtx.resume();
+        }
+
+        const oscillator = audioCtx.createOscillator();
+        const gainNode = audioCtx.createGain();
+        oscillator.connect(gainNode);
+        gainNode.connect(audioCtx.destination);
+
+        if (type === 'correct') {
+            oscillator.type = 'sine'; 
+            oscillator.frequency.setValueAtTime(587.33, audioCtx.currentTime); 
+            oscillator.frequency.setValueAtTime(880.00, audioCtx.currentTime + 0.1);
+            gainNode.gain.setValueAtTime(0.1, audioCtx.currentTime);
+            gainNode.gain.exponentialRampToValueAtTime(0.00001, audioCtx.currentTime + 0.5);
+            oscillator.start(audioCtx.currentTime);
+            oscillator.stop(audioCtx.currentTime + 0.5);
+        } else {
+            oscillator.type = 'sawtooth'; 
+            oscillator.frequency.setValueAtTime(150, audioCtx.currentTime); 
+            gainNode.gain.setValueAtTime(0.1, audioCtx.currentTime);
+            gainNode.gain.exponentialRampToValueAtTime(0.00001, audioCtx.currentTime + 0.3);
+            oscillator.start(audioCtx.currentTime);
+            oscillator.stop(audioCtx.currentTime + 0.3);
+        }
+    }
+
+    // ---------------- 字體控制 ----------------
+    function setFontSize(size) {
+        const root = document.documentElement;
+        const btns = document.querySelectorAll('.font-controls button');
+        btns.forEach(b => b.classList.remove('active'));
+
+        if (size === 'small') {
+            root.style.setProperty('--base-font-size', '16px');
+            btns[0].classList.add('active');
+        } else if (size === 'medium') {
+            root.style.setProperty('--base-font-size', '18px');
+            btns[1].classList.add('active');
+        } else if (size === 'large') {
+            root.style.setProperty('--base-font-size', '24px');
+            btns[2].classList.add('active');
+        }
+    }
+
+    // ---------------- 題庫資料 (康軒版) ----------------
+    const questionBank = [
+        {"id": 1, "question": "十六世紀時，歐洲人稱臺灣為什麼？", "options": ["福爾摩沙", "高砂國", "蓬萊仙島", "琉球"], "answer": "福爾摩沙"},
+        {"id": 2, "question": "「福爾摩沙」原本的意思是什麼？", "options": ["美麗之島", "黃金之島", "香料之島", "蝴蝶之島"], "answer": "美麗之島"},
+        {"id": 3, "question": "十七世紀時，哪一國人率先佔領臺灣南部？", "options": ["荷蘭人", "西班牙人", "葡萄牙人", "英國人"], "answer": "荷蘭人"},
+        {"id": 4, "question": "十七世紀時，哪一國人佔領臺灣北部？", "options": ["西班牙人", "荷蘭人", "法國人", "日本人"], "answer": "西班牙人"},
+        {"id": 5, "question": "荷蘭人進入臺灣前，原本在亞洲的據點位於哪裡？", "options": ["巴達維亞", "馬尼拉", "澳門", "麻六甲"], "answer": "巴達維亞"},
+        {"id": 6, "question": "西班牙人進入臺灣前，在亞洲的據點位於哪裡？", "options": ["馬尼拉", "巴達維亞", "澳門", "東京"], "answer": "馬尼拉"},
+        {"id": 7, "question": "荷蘭人原本想佔領哪裡被明帝國驅逐，才轉往臺灣？", "options": ["澎湖", "金門", "馬祖", "海南島"], "answer": "澎湖"},
+        {"id": 8, "question": "荷蘭人在臺灣南部興建了哪一座城堡作為貿易中心？", "options": ["熱蘭遮城", "普羅民遮城", "聖多明哥城", "聖薩爾瓦多城"], "answer": "熱蘭遮城"},
+        {"id": 9, "question": "郭懷一事件後，荷蘭人興建了哪一座城堡以加強防衛？", "options": ["普羅民遮城", "熱蘭遮城", "紅毛城", "安平古堡"], "answer": "普羅民遮城"},
+        {"id": 10, "question": "西班牙人在基隆和平島建立了哪一座城堡？", "options": ["聖薩爾瓦多城", "聖多明哥城", "熱蘭遮城", "普羅民遮城"], "answer": "聖薩爾瓦多城"},
+        {"id": 11, "question": "西班牙人在淡水建立了哪一座城堡？", "options": ["聖多明哥城", "聖薩爾瓦多城", "熱蘭遮城", "赤崁樓"], "answer": "聖多明哥城"},
+        {"id": 12, "question": "哪一年荷蘭人驅逐了佔領臺灣北部的西班牙人？", "options": ["1642年", "1624年", "1662年", "1684年"], "answer": "1642年"},
+        {"id": 13, "question": "荷蘭人統治臺灣期間，主要輸出哪兩種商品賺取暴利？", "options": ["蔗糖、鹿皮", "稻米、茶葉", "樟腦、鴉片", "黃金、白銀"], "answer": "蔗糖、鹿皮"},
+        {"id": 14, "question": "荷蘭人引進了哪一種動物來幫助耕作？", "options": ["黃牛", "水牛", "馬", "駱駝"], "answer": "黃牛"},
+        {"id": 15, "question": "「荷蘭豆」是指哪一種農作物？", "options": ["豌豆", "毛豆", "紅豆", "綠豆"], "answer": "豌豆"},
+        {"id": 16, "question": "為了傳播基督教，荷蘭人用羅馬字母拼寫哪一種語言？", "options": ["新港語", "排灣語", "泰雅語", "客家語"], "answer": "新港語"},
+        {"id": 17, "question": "西班牙人在臺灣北部主要傳播哪一種宗教？", "options": ["天主教", "基督教新教", "佛教", "伊斯蘭教"], "answer": "天主教"},
+        {"id": 18, "question": "荷蘭人在臺灣主要傳播哪一種宗教？", "options": ["基督教（新教）", "天主教", "道教", "儒教"], "answer": "基督教（新教）"},
+        {"id": 19, "question": "引發郭懷一事件的主要原因是什麼？", "options": ["荷蘭人課稅過重且士兵欺壓", "鄭成功攻打臺灣", "原住民出草", "西班牙人煽動"], "answer": "荷蘭人課稅過重且士兵欺壓"},
+        {"id": 20, "question": "鄭成功攻打臺灣主要是為了什麼目的？", "options": ["作為反清復明的基地", "尋找黃金", "躲避日本追殺", "與荷蘭人合作"], "answer": "作為反清復明的基地"},
+        {"id": 21, "question": "鄭成功軍隊登陸臺灣後，首先攻下哪一座城？", "options": ["普羅民遮城", "熱蘭遮城", "聖薩爾瓦多城", "聖多明哥城"], "answer": "普羅民遮城"},
+        {"id": 22, "question": "荷蘭人在哪一年向鄭成功投降，結束在臺統治？", "options": ["1662年", "1624年", "1642年", "1683年"], "answer": "1662年"},
+        {"id": 23, "question": "鄭成功在臺灣設立的最高行政機構名稱為何？", "options": ["承天府", "天興州", "萬年州", "臺灣府"], "answer": "承天府"},
+        {"id": 24, "question": "鄭氏政權為了解決糧食問題，實施了什麼政策？", "options": ["軍隊屯墾", "向日本進口", "搶奪原住民", "向清朝購買"], "answer": "軍隊屯墾"},
+        {"id": 25, "question": "「林鳳營」、「左營」、「前鎮」等地名的由來與什麼有關？", "options": ["鄭氏軍隊屯墾", "荷蘭人駐軍", "清朝駐軍", "日治時期建設"], "answer": "鄭氏軍隊屯墾"},
+        {"id": 26, "question": "誰建議鄭經興建孔廟、設立學校？", "options": ["陳永華", "鄭芝龍", "郭懷一", "施琅"], "answer": "陳永華"},
+        {"id": 27, "question": "全臺首學（最早的孔廟）位於哪裡？", "options": ["臺南", "臺北", "鹿港", "高雄"], "answer": "臺南"},
+        {"id": 28, "question": "鄭氏政權時期，主要將臺灣的蔗糖和鹿皮銷往哪裡？", "options": ["日本", "菲律賓", "英國", "美國"], "answer": "日本"},
+        {"id": 29, "question": "鄭芝龍原本是活躍於哪裡的武裝海商？", "options": ["中國東南沿海", "印度洋", "地中海", "波斯灣"], "answer": "中國東南沿海"},
+        {"id": 30, "question": "明帝國皇帝賜給鄭成功什麼姓氏，使他被稱為「國姓爺」？", "options": ["朱", "李", "趙", "王"], "answer": "朱"},
+        {"id": 31, "question": "下列哪一個不是史前時代的分期？", "options": ["恐龍時代", "舊石器時代", "新石器時代", "金屬器時代"], "answer": "恐龍時代"},
+        {"id": 32, "question": "舊石器時代的人類主要以什麼方式製作工具？", "options": ["敲打", "磨製", "煉鐵", "燒陶"], "answer": "敲打"},
+        {"id": 33, "question": "長濱文化屬於哪一個時代的遺址？", "options": ["舊石器時代", "新石器時代", "金屬器時代", "現代"], "answer": "舊石器時代"},
+        {"id": 34, "question": "八仙洞遺址位於臺灣哪一個縣市？", "options": ["臺東縣", "花蓮縣", "屏東縣", "宜蘭縣"], "answer": "臺東縣"},
+        {"id": 35, "question": "舊石器時代的人類已知使用什麼？", "options": ["火", "文字", "電力", "鐵器"], "answer": "火"},
+        {"id": 36, "question": "新石器時代與舊石器時代最大的差別在於出現了什麼技術？", "options": ["磨製石器與陶器", "使用火", "使用金屬", "使用塑膠"], "answer": "磨製石器與陶器"},
+        {"id": 37, "question": "下列哪一個是新石器時代的代表遺址？", "options": ["卑南遺址", "長濱遺址", "十三行遺址", "左鎮人"], "answer": "卑南遺址"},
+        {"id": 38, "question": "卑南遺址出土了大量的什麼遺跡，顯示已有聚落？", "options": ["石板棺與建築遺跡", "鐵渣", "打製石器", "青銅器"], "answer": "石板棺與建築遺跡"},
+        {"id": 39, "question": "卑南遺址出土的玉器，原料主要來自哪裡？", "options": ["花蓮豐田", "臺東太麻里", "南投信義", "宜蘭冬山"], "answer": "花蓮豐田"},
+        {"id": 40, "question": "新石器時代的人類開始有什麼樣的生活型態？", "options": ["定居與農耕", "逐水草而居", "穴居", "完全依賴狩獵"], "answer": "定居與農耕"},
+        {"id": 41, "question": "金屬器時代的代表遺址是哪一個？", "options": ["十三行遺址", "長濱遺址", "圓山遺址", "大坌坑遺址"], "answer": "十三行遺址"},
+        {"id": 42, "question": "十三行遺址位於現今哪一個縣市？", "options": ["新北市八里", "臺北市北投", "基隆市", "桃園市"], "answer": "新北市八里"},
+        {"id": 43, "question": "十三行文化的人類已知使用什麼技術？", "options": ["煉鐵", "發電", "造紙", "印刷"], "answer": "煉鐵"},
+        {"id": 44, "question": "十三行遺址出土的什麼物品證明他們與海外有貿易往來？", "options": ["玻璃珠、瑪瑙", "鑽石", "石油", "象牙"], "answer": "玻璃珠、瑪瑙"},
+        {"id": 45, "question": "十三行遺址出土了具代表性的陶器是什麼？", "options": ["人面陶罐", "彩繪陶壺", "青花瓷", "唐三彩"], "answer": "人面陶罐"},
+        {"id": 46, "question": "目前政府認定的臺灣原住民族共有幾族？", "options": ["16族", "9族", "12族", "20族"], "answer": "16族"},
+        {"id": 47, "question": "平埔族群主要分布在臺灣的哪個區域？", "options": ["西部平原或丘陵", "中央山脈", "東部海岸", "離島"], "answer": "西部平原或丘陵"},
+        {"id": 48, "question": "為何平埔族群的傳統文化較早受到漢化影響？", "options": ["地理位置較早接觸外來人群", "他們主動放棄", "政府強制", "人口太少"], "answer": "地理位置較早接觸外來人群"},
+        {"id": 49, "question": "哪一個原住民族是唯一分布在離島（蘭嶼）的？", "options": ["雅美族（達悟族）", "阿美族", "排灣族", "卑南族"], "answer": "雅美族（達悟族）"},
+        {"id": 50, "question": "「鬼湖傳說」是哪一個原住民族的故事？", "options": ["魯凱族", "泰雅族", "布農族", "賽夏族"], "answer": "魯凱族"},
+        {"id": 51, "question": "鬼湖傳說中，百步蛇神娶了誰？", "options": ["巴冷公主", "排灣公主", "織女", "嫦娥"], "answer": "巴冷公主"},
+        {"id": 52, "question": "原住民族的傳說通常隱含了什麼意義？", "options": ["社會規範與禁忌", "純粹娛樂", "歷史紀錄", "法律條文"], "answer": "社會規範與禁忌"},
+        {"id": 53, "question": "阿美族的傳統捕魚方式「巴拉告」使用什麼材料製作？", "options": ["竹子、樹枝", "鐵網", "水泥", "塑膠"], "answer": "竹子、樹枝"},
+        {"id": 54, "question": "「巴拉告」的設計體現了什麼精神？", "options": ["生態永續與資源保育", "將魚蝦一網打盡", "快速獲利", "展示工藝"], "answer": "生態永續與資源保育"},
+        {"id": 55, "question": "賽德克族的狩獵規範中，禁止在哪個季節狩獵？", "options": ["動物繁殖的春夏季", "秋冬季", "全年", "雨季"], "answer": "動物繁殖的春夏季"},
+        {"id": 56, "question": "歐洲人大航海時代來到東方，主要是為了尋找什麼？", "options": ["香料", "石油", "煤礦", "奴隸"], "answer": "香料"},
+        {"id": 57, "question": "17世紀荷蘭人來到亞洲的總部「巴達維亞」是現在的哪裡？", "options": ["雅加達", "新加坡", "曼谷", "胡志明市"], "answer": "雅加達"},
+        {"id": 58, "question": "臺灣歷史上第一個漢人政權是誰建立的？", "options": ["鄭成功", "鄭芝龍", "陳永華", "施琅"], "answer": "鄭成功"},
+        {"id": 59, "question": "清朝攻打臺灣的將領是誰？", "options": ["施琅", "吳三桂", "多爾袞", "鰲拜"], "answer": "施琅"},
+        {"id": 60, "question": "鄭克塽向誰投降，結束了明鄭在臺灣的統治？", "options": ["清帝國", "明帝國", "荷蘭", "日本"], "answer": "清帝國"},
+        {"id": 61, "question": "哪一項不是荷蘭人在臺灣的貢獻？", "options": ["建立孔廟", "引進黃牛", "測繪地圖", "外銷鹿皮"], "answer": "建立孔廟"},
+        {"id": 62, "question": "哪一項不是鄭氏政權在臺灣的建設？", "options": ["興建熱蘭遮城", "興建孔廟", "實施屯墾", "設立學校"], "answer": "興建熱蘭遮城"},
+        {"id": 63, "question": "「安平古堡」的前身是哪一座城？", "options": ["熱蘭遮城", "普羅民遮城", "聖多明哥城", "紅毛城"], "answer": "熱蘭遮城"},
+        {"id": 64, "question": "「赤崁樓」的前身是哪一座城？", "options": ["普羅民遮城", "熱蘭遮城", "億載金城", "紅毛城"], "answer": "普羅民遮城"},
+        {"id": 65, "question": "「紅毛城」的前身是哪一座城？", "options": ["聖多明哥城", "熱蘭遮城", "普羅民遮城", "聖薩爾瓦多城"], "answer": "聖多明哥城"},
+        {"id": 66, "question": "西班牙人被荷蘭人趕走後，臺灣形成了什麼局勢？", "options": ["荷蘭人獨佔臺灣", "鄭氏政權建立", "清朝統治", "兩國共治"], "answer": "荷蘭人獨佔臺灣"},
+        {"id": 67, "question": "臺灣史前時代人類主要依賴什麼維持生活？", "options": ["自然環境資源", "外送服務", "超市購買", "網路購物"], "answer": "自然環境資源"},
+        {"id": 68, "question": "十三行遺址發現的鐵器，技術可能來自哪裡？", "options": ["海外傳入", "自行研發", "外星人教導", "天神賜予"], "answer": "海外傳入"},
+        {"id": 69, "question": "臺灣原住民日是哪一天？", "options": ["8月1日", "1月1日", "10月10日", "12月25日"], "answer": "8月1日"},
+        {"id": 70, "question": "史前時代人類「沒有」留下什麼紀錄？", "options": ["文字紀錄", "石器", "陶器", "骨骸"], "answer": "文字紀錄"},
+        {"id": 71, "question": "荷蘭人招募漢人來臺主要是為了種植什麼？", "options": ["稻米與甘蔗", "茶葉與樟腦", "咖啡與可可", "玉米與馬鈴薯"], "answer": "稻米與甘蔗"},
+        {"id": 72, "question": "鄭成功去世後，由誰繼承王位經營臺灣？", "options": ["鄭經", "鄭克塽", "鄭芝龍", "陳永華"], "answer": "鄭經"},
+        {"id": 73, "question": "陳永華被譽為鄭氏政權的什麼？", "options": ["諸葛孔明", "戰神", "海盜王", "財神"], "answer": "諸葛孔明"},
+        {"id": 74, "question": "鄭氏政權的軍隊實施屯墾，這對臺灣有什麼影響？", "options": ["增加開墾面積與糧食", "破壞環境", "導致人口減少", "引發戰爭"], "answer": "增加開墾面積與糧食"},
+        {"id": 75, "question": "荷蘭人將臺灣鹿皮大量輸往哪個國家製作武士盔甲？", "options": ["日本", "中國", "英國", "印尼"], "answer": "日本"},
+        {"id": 76, "question": "大航海時代，臺灣因何種優勢成為貿易據點？", "options": ["地理位置優越", "盛產黃金", "人口眾多", "科技發達"], "answer": "地理位置優越"},
+        {"id": 77, "question": "下列何者「不是」史前時代人類的居住方式？", "options": ["住鋼筋水泥房", "住洞穴", "住干欄式建築", "住石板屋"], "answer": "住鋼筋水泥房"},
+        {"id": 78, "question": "新石器時代人類製作陶器的主要用途是什麼？", "options": ["儲存與烹煮食物", "當作武器", "當作貨幣", "蓋房子"], "answer": "儲存與烹煮食物"},
+        {"id": 79, "question": "十三行人的埋葬方式通常為何？", "options": ["屈肢葬", "火葬", "直肢葬", "水葬"], "answer": "屈肢葬"},
+        {"id": 80, "question": "下列哪個地名與鄭成功的傳說有關？", "options": ["劍潭", "西門町", "信義區", "九份"], "answer": "劍潭"},
+        {"id": 81, "question": "龜山島的傳說與哪位歷史人物有關？", "options": ["鄭成功", "荷蘭總督", "西班牙將軍", "施琅"], "answer": "鄭成功"},
+        {"id": 82, "question": "鄭氏政權時期的教育內容主要為何？", "options": ["四書五經（儒家思想）", "聖經", "佛經", "可蘭經"], "answer": "四書五經（儒家思想）"},
+        {"id": 83, "question": "臺灣梅花鹿大量減少的主要原因是什麼？", "options": ["過度獵捕與棲地破壞", "氣候變遷", "傳染病", "天敵增加"], "answer": "過度獵捕與棲地破壞"},
+        {"id": 84, "question": "荷蘭人為了獲取鹿皮，採取了什麼手段？", "options": ["以物品交換並招募漢人獵捕", "自己親自入山獵捕", "養殖梅花鹿", "禁止獵捕"], "answer": "以物品交換並招募漢人獵捕"},
+        {"id": 85, "question": "卑南文化的人類居住在什麼樣的房子？", "options": ["石板屋", "山洞", "木屋", "磚瓦房"], "answer": "石板屋"},
+        {"id": 86, "question": "長濱文化的人類主要以什麼維生？", "options": ["採集與漁獵", "農耕", "貿易", "畜牧"], "answer": "採集與漁獵"},
+        {"id": 87, "question": "下列哪種物品「不會」出現在舊石器時代？", "options": ["鐵刀", "打製石器", "火堆", "獸骨"], "answer": "鐵刀"},
+        {"id": 88, "question": "原住民族的祭典活動主要與什麼有關？", "options": ["自然崇拜與農耕漁獵", "政治選舉", "商業促銷", "體育競賽"], "answer": "自然崇拜與農耕漁獵"},
+        {"id": 89, "question": "下列哪個遺址位於臺北盆地？", "options": ["圓山遺址", "卑南遺址", "長濱遺址", "牛罵頭遺址"], "answer": "圓山遺址"},
+        {"id": 90, "question": "大坌坑文化以哪種特徵的陶器聞名？", "options": ["繩紋陶", "幾何紋陶", "彩繪陶", "白陶"], "answer": "繩紋陶"},
+        {"id": 91, "question": "十七世紀來臺的歐洲人，主要經由哪條航線來到亞洲？", "options": ["繞過非洲好望角", "穿越蘇伊士運河", "橫越太平洋", "穿越北極海"], "answer": "繞過非洲好望角"},
+        {"id": 92, "question": "鄭成功將赤崁樓改名為什麼？", "options": ["承天府", "東都", "安平鎮", "天興州"], "answer": "東都"},
+        {"id": 93, "question": "鄭成功將熱蘭遮城改名為什麼？", "options": ["安平鎮", "承天府", "萬年州", "北路"], "answer": "安平鎮"},
+        {"id": 94, "question": "鄭氏政權將臺灣劃分為一府二州，二州是指？", "options": ["天興州、萬年州", "臺北州、臺南州", "高雄州、臺中州", "淡水廳、鳳山縣"], "answer": "天興州、萬年州"},
+        {"id": 95, "question": "郭懷一事件發生在哪一年？", "options": ["1652年", "1661年", "1624年", "1683年"], "answer": "1652年"},
+        {"id": 96, "question": "荷蘭人興建普羅民遮城的位置在今天的哪裡？", "options": ["赤崁樓", "安平古堡", "億載金城", "孔廟"], "answer": "赤崁樓"},
+        {"id": 97, "question": "荷蘭人興建熱蘭遮城的位置在今天的哪裡？", "options": ["安平古堡", "赤崁樓", "紅毛城", "北門"], "answer": "安平古堡"},
+        {"id": 98, "question": "西班牙人在聖薩爾瓦多城遺址位於今天的哪裡？", "options": ["基隆和平島", "淡水", "臺南", "高雄"], "answer": "基隆和平島"},
+        {"id": 99, "question": "荷蘭人對漢人徵收的稅目中，「不包含」哪一項？", "options": ["空氣稅", "人头稅", "田租", "漁獵稅"], "answer": "空氣稅"},
+        {"id": 100, "question": "十三行人除了煉鐵，還會製作什麼？", "options": ["玻璃環、瑪瑙珠", "塑膠", "電腦", "汽車"], "answer": "玻璃環、瑪瑙珠"},
+        {"id": 101, "question": "台灣玉（豐田玉）主要產地在哪裡？", "options": ["花蓮壽豐", "台東卑南", "台北八里", "苗栗大湖"], "answer": "花蓮壽豐"},
+        {"id": 102, "question": "史前人類從哪裡取得製作玉器的原料？", "options": ["花蓮豐田", "嘉義阿里山", "屏東墾丁", "澎湖"], "answer": "花蓮豐田"},
+        {"id": 103, "question": "卑南遺址出土的「人獸形玉耳飾」顯示了什麼？", "options": ["精湛的玉器製作技術", "有鐵器使用", "與歐洲有交流", "喜歡吃野獸"], "answer": "精湛的玉器製作技術"},
+        {"id": 104, "question": "原住民「以物易物」的交易方式說明了什麼？", "options": ["當時沒有統一貨幣", "原住民不喜歡錢", "原住民數學不好", "政府禁止使用貨幣"], "answer": "當時沒有統一貨幣"},
+        {"id": 105, "question": "下列何者是阿美族部落常見的地理環境？", "options": ["東部平原或海岸", "高山深處", "西部沙岸", "盆地中央"], "answer": "東部平原或海岸"},
+        {"id": 106, "question": "泰雅族主要分布在臺灣的哪個區域？", "options": ["北部山區", "南部平原", "東部海岸", "離島"], "answer": "北部山區"},
+        {"id": 107, "question": "排灣族主要分布在臺灣的哪個區域？", "options": ["南部山區", "北部盆地", "中部丘陵", "西部沿海"], "answer": "南部山區"},
+        {"id": 108, "question": "下列哪一個族群有「百步蛇」的圖騰崇拜？", "options": ["魯凱族、排灣族", "阿美族", "泰雅族", "賽夏族"], "answer": "魯凱族、排灣族"},
+        {"id": 109, "question": "原住民族的「獵區」觀念主要的目的是什麼？", "options": ["資源永續利用", "劃分地盤打仗", "防止迷路", "方便收稅"], "answer": "資源永續利用"},
+        {"id": 110, "question": "鄭成功攻臺時，是利用漲潮從哪裡進入台江內海？", "options": ["鹿耳門", "安平港", "淡水河", "濁水溪"], "answer": "鹿耳門"},
+        {"id": 111, "question": "鄭氏政權為了發展貿易，與哪些國家有往來？", "options": ["英國、日本、東南亞", "美國、法國", "德國、義大利", "俄羅斯"], "answer": "英國、日本、東南亞"},
+        {"id": 112, "question": "明鄭時期，清朝對臺灣實施什麼政策來封鎖經濟？", "options": ["海禁政策（遷界令）", "自由貿易", "鎖國政策", "南進政策"], "answer": "海禁政策（遷界令）"},
+        {"id": 113, "question": "為了突破清朝的經濟封鎖，鄭氏政權採取什麼行動？", "options": ["積極發展海外貿易", "投降", "攻打北京", "實施鎖國"], "answer": "積極發展海外貿易"},
+        {"id": 114, "question": "鄭氏政權在臺灣建立的第一座孔廟，又被稱為什麼？", "options": ["全臺首學", "最高學府", "國子監", "太學"], "answer": "全臺首學"},
+        {"id": 115, "question": "陳永華建議實施的「科舉制度」目的是什麼？", "options": ["選拔人才", "折磨學生", "模仿歐洲", "增加稅收"], "answer": "選拔人才"},
+        {"id": 116, "question": "明鄭時期，漢人移民主要來自中國哪裡？", "options": ["福建、廣東", "山東、河北", "四川、湖南", "江蘇、浙江"], "answer": "福建、廣東"},
+        {"id": 117, "question": "下列何者「不是」明鄭時期輸出的商品？", "options": ["電腦晶片", "蔗糖", "鹿皮", "稻米"], "answer": "電腦晶片"},
+        {"id": 118, "question": "明鄭時期結束於西元哪一年？", "options": ["1683年", "1662年", "1624年", "1895年"], "answer": "1683年"},
+        {"id": 119, "question": "施琅攻打臺灣時，首先攻佔了哪裡？", "options": ["澎湖", "金門", "淡水", "鹿港"], "answer": "澎湖"},
+        {"id": 120, "question": "下列哪一個歷史事件發生在1661年？", "options": ["鄭成功攻臺", "荷蘭人建熱蘭遮城", "西班牙人離臺", "施琅攻臺"], "answer": "鄭成功攻臺"},
+        {"id": 121, "question": "下列哪一個歷史事件發生在1624年？", "options": ["荷蘭人佔領臺灣南部", "西班牙人佔領臺灣北部", "鄭成功出生", "郭懷一事件"], "answer": "荷蘭人佔領臺灣南部"},
+        {"id": 122, "question": "下列哪一個歷史事件發生在1626年？", "options": ["西班牙人佔領臺灣北部", "荷蘭人離開臺灣", "鄭成功攻臺", "清朝建立"], "answer": "西班牙人佔領臺灣北部"},
+        {"id": 123, "question": "長濱文化人使用的石器屬於哪一種類型？", "options": ["打製石器", "磨製石器", "黑曜石", "玉器"], "answer": "打製石器"},
+        {"id": 124, "question": "新石器時代人類製作工具的主要技術是？", "options": ["磨製", "敲打", "鑄造", "焊接"], "answer": "磨製"},
+        {"id": 125, "question": "史前人類懂得用火，這對生活有什麼幫助？", "options": ["照明、取暖、煮食", "發電", "通訊", "裝飾"], "answer": "照明、取暖、煮食"},
+        {"id": 126, "question": "下列哪種遺址通常包含貝塚？", "options": ["海邊或河邊的遺址", "高山遺址", "深山遺址", "沙漠遺址"], "answer": "海邊或河邊的遺址"},
+        {"id": 127, "question": "圓山遺址出土了什麼著名的遺跡？", "options": ["貝塚", "鐵工廠", "金礦", "兵馬俑"], "answer": "貝塚"},
+        {"id": 128, "question": "十三行遺址的「人面陶罐」可能具有什麼用途？", "options": ["宗教祭祀", "裝水喝", "種花", "煮飯"], "answer": "宗教祭祀"},
+        {"id": 129, "question": "下列哪一個不是平埔族群？", "options": ["阿美族", "凱達格蘭族", "西拉雅族", "噶瑪蘭族"], "answer": "阿美族"},
+        {"id": 130, "question": "西拉雅族主要分布在臺灣哪裡？", "options": ["臺南一帶", "臺北盆地", "宜蘭平原", "花東縱谷"], "answer": "臺南一帶"},
+        {"id": 131, "question": "凱達格蘭族主要分布在臺灣哪裡？", "options": ["臺北盆地", "臺南平原", "屏東平原", "臺東海岸"], "answer": "臺北盆地"},
+        {"id": 132, "question": "噶瑪蘭族原本居住在哪裡？", "options": ["宜蘭平原", "桃園台地", "苗栗丘陵", "彰化平原"], "answer": "宜蘭平原"},
+        {"id": 133, "question": "原住民傳統社會中，部落重大事務通常由誰決定？", "options": ["部落會議或領袖", "政府官員", "外來商人", "小孩"], "answer": "部落會議或領袖"},
+        {"id": 134, "question": "阿美族的社會結構屬於什麼制度？", "options": ["母系社會", "父系社會", "貴族社會", "君主制"], "answer": "母系社會"},
+        {"id": 135, "question": "下列哪一族擁有嚴格的階級制度（貴族、平民）？", "options": ["排灣族、魯凱族", "泰雅族", "布農族", "賽夏族"], "answer": "排灣族、魯凱族"},
+        {"id": 136, "question": "布農族的「八部合音」主要是為了祈求什麼？", "options": ["小米豐收", "狩獵順利", "戰爭勝利", "身體健康"], "answer": "小米豐收"},
+        {"id": 137, "question": "賽夏族的「矮靈祭」是為了紀念誰？", "options": ["矮人（達隘）", "祖靈", "太陽神", "百步蛇神"], "answer": "矮人（達隘）"},
+        {"id": 138, "question": "達悟族的「飛魚祭」反映了他們對什麼的重視？", "options": ["海洋資源與生態", "農耕技術", "狩獵技巧", "商業貿易"], "answer": "海洋資源與生態"},
+        {"id": 139, "question": "荷蘭人在臺灣的統治中心設在哪裡？", "options": ["臺南（大員）", "臺北（淡水）", "基隆（雞籠）", "高雄（打狗）"], "answer": "臺南（大員）"},
+        {"id": 140, "question": "西班牙人在臺灣的統治重心在哪裡？", "options": ["北部（基隆、淡水）", "南部（臺南）", "中部（臺中）", "東部（花蓮）"], "answer": "北部（基隆、淡水）"},
+        {"id": 141, "question": "荷蘭人在此時期被稱為「紅毛」，所以他們的城堡被稱為？", "options": ["紅毛城", "白宮", "紫禁城", "黃金城"], "answer": "紅毛城"},
+        {"id": 142, "question": "下列何者是荷蘭人留下的影響？", "options": ["引入黃牛、豌豆", "建立鐵路", "實施九年國教", "建立故宮"], "answer": "引入黃牛、豌豆"},
+        {"id": 143, "question": "西班牙人在淡水興建的聖多明哥城，後來被誰重建並改稱紅毛城？", "options": ["荷蘭人", "鄭成功", "清朝", "日本人"], "answer": "荷蘭人"},
+        {"id": 144, "question": "郭懷一事件雖然失敗，但顯示了什麼精神？", "options": ["漢人反抗外來暴政", "漢人喜歡打仗", "漢人想當海盜", "漢人想回中國"], "answer": "漢人反抗外來暴政"},
+        {"id": 145, "question": "鄭成功為何被稱為「延平郡王」？", "options": ["明朝皇帝封的爵位", "清朝皇帝封的", "荷蘭人給的稱號", "日本天皇封的"], "answer": "明朝皇帝封的爵位"},
+        {"id": 146, "question": "鄭成功驅逐荷蘭人後，被民間尊稱為？", "options": ["開臺聖王", "海賊王", "探險家", "萬世師表"], "answer": "開臺聖王"},
+        {"id": 147, "question": "明鄭時期，官方的主要選才方式是？", "options": ["考試與推薦", "抽籤", "比武", "看長相"], "answer": "考試與推薦"},
+        {"id": 148, "question": "明鄭時期的土地開墾政策，主要目的是？", "options": ["寓兵於農，解決糧食", "蓋別墅", "種花觀賞", "蓋工廠"], "answer": "寓兵於農，解決糧食"},
+        {"id": 149, "question": "「寓兵於農」是指軍隊在平時做什麼？", "options": ["耕種田地", "睡覺", "打獵", "經商"], "answer": "耕種田地"},
+        {"id": 150, "question": "明鄭時期，除了漢人，還有誰參與了土地開墾？", "options": ["軍隊", "傳教士", "外國使節", "日本武士"], "answer": "軍隊"},
+        {"id": 151, "question": "鄭氏政權透過貿易賺取的白銀，主要用來做什麼？", "options": ["整軍經武，反清復明", "蓋豪華宮殿", "分給百姓", "存起來"], "answer": "整軍經武，反清復明"},
+        {"id": 152, "question": "英國人曾與鄭氏政權簽訂通商條約，設立商館於何處？", "options": ["安平", "淡水", "基隆", "高雄"], "answer": "安平"},
+        {"id": 153, "question": "下列哪一種農作物不是由外來政權引進的？", "options": ["小米（原住民傳統作物）", "豌豆", "芒果", "釋迦"], "answer": "小米（原住民傳統作物）"},
+        {"id": 154, "question": "鄭氏政權在臺灣的統治時間大約多久？", "options": ["22年", "38年", "50年", "100年"], "answer": "22年"},
+        {"id": 155, "question": "荷蘭人統治臺灣的時間大約多久？", "options": ["38年", "22年", "50年", "10年"], "answer": "38年"},
+        {"id": 156, "question": "西班牙人統治臺灣北部的時間大約多久？", "options": ["16年", "38年", "22年", "50年"], "answer": "16年"},
+        {"id": 157, "question": "下列哪個地名與「營」字無關，但也是鄭氏屯墾地？", "options": ["仁武", "左營", "新營", "柳營"], "answer": "仁武"},
+        {"id": 158, "question": "下列哪個地名與「鎮」字有關，是鄭氏屯墾地？", "options": ["左鎮", "左營", "仁武", "新營"], "answer": "左鎮"},
+        {"id": 159, "question": "下列何者是新石器時代人類開始定居的原因？", "options": ["發展農業，食物來源穩定", "為了躲避野獸", "為了方便聊天", "為了看電視"], "answer": "發展農業，食物來源穩定"},
+        {"id": 160, "question": "十三行遺址發現的「外來硬陶」證明了什麼？", "options": ["與中國東南沿海有交流", "自己技術進步", "撿到的", "這是石頭"], "answer": "與中國東南沿海有交流"},
+        {"id": 161, "question": "下列哪一個是荷蘭人為了貿易方便而開鑿的運河？", "options": ["當時無此建設", "安平運河", "愛河", "淡水河"], "answer": "當時無此建設"},
+        {"id": 162, "question": "關於鄭芝龍的敘述，下列何者正確？", "options": ["是鄭成功的父親", "是荷蘭總督", "是清朝皇帝", "是日本將軍"], "answer": "是鄭成功的父親"},
+        {"id": 163, "question": "鄭成功出生於哪裡？", "options": ["日本平戶", "中國福建", "臺灣臺南", "荷蘭阿姆斯特丹"], "answer": "日本平戶"},
+        {"id": 164, "question": "鄭成功母親是哪國人？", "options": ["日本人（田川氏）", "中國人", "荷蘭人", "韓國人"], "answer": "日本人（田川氏）"},
+        {"id": 165, "question": "下列哪一個不是原住民族的傳統文化特色？", "options": ["科舉考試", "紋面", "祖靈信仰", "豐年祭"], "answer": "科舉考試"},
+        {"id": 166, "question": "泰雅族的「紋面」具有什麼意義？", "options": ["成年的標誌與榮譽", "懲罰壞人", "純粹裝飾", "嚇跑野獸"], "answer": "成年的標誌與榮譽"},
+        {"id": 167, "question": "蘭嶼達悟族的拼板舟主要用於什麼？", "options": ["捕飛魚", "戰爭", "觀光", "運貨到台灣"], "answer": "捕飛魚"},
+        {"id": 168, "question": "排灣族的陶壺、琉璃珠、青銅刀被稱為？", "options": ["排灣三寶", "排灣三怪", "排灣三寶飯", "部落三神器"], "answer": "排灣三寶"},
+        {"id": 169, "question": "下列哪一個遺址發現了煉鐵爐的殘渣？", "options": ["十三行遺址", "卑南遺址", "大坌坑遺址", "長濱遺址"], "answer": "十三行遺址"},
+        {"id": 170, "question": "考古學家如何判斷遺址的年代？", "options": ["碳14定年法與地層", "用猜的", "看史書記載", "問當地居民"], "answer": "碳14定年法與地層"},
+        {"id": 171, "question": "下列哪一個不是大航海時代歐洲人帶來的影響？", "options": ["推廣佛教", "傳播基督教", "促進商品交流", "建立殖民據點"], "answer": "推廣佛教"},
+        {"id": 172, "question": "荷蘭人離開臺灣後，轉往哪裡發展？", "options": ["印尼（巴達維亞）", "日本", "中國", "菲律賓"], "answer": "印尼（巴達維亞）"},
+        {"id": 173, "question": "西班牙人離開臺灣後，重心放在哪裡？", "options": ["菲律賓（馬尼拉）", "印尼", "日本", "越南"], "answer": "菲律賓（馬尼拉）"},
+        {"id": 174, "question": "鄭氏政權時期的「永華宮」是為了紀念誰？", "options": ["陳永華", "鄭成功", "鄭經", "媽祖"], "answer": "陳永華"},
+        {"id": 175, "question": "明鄭時期台灣漢人社會主要信奉什麼？", "options": ["民間信仰（如媽祖、玄天上帝）", "基督教", "伊斯蘭教", "天主教"], "answer": "民間信仰（如媽祖、玄天上帝）"},
+        {"id": 176, "question": "下列哪一個不是鄭成功被神格化的稱號？", "options": ["關聖帝君", "開臺聖王", "延平郡王", "國姓爺"], "answer": "關聖帝君"},
+        {"id": 177, "question": "荷蘭人曾派遣牧師教導原住民什麼？", "options": ["讀寫新港文", "煉金術", "製造槍砲", "種植鴉片"], "answer": "讀寫新港文"},
+        {"id": 178, "question": "「新港文書」是哪種文字與漢人的契約？", "options": ["羅馬拼音的原住民語", "英文", "法文", "日文"], "answer": "羅馬拼音的原住民語"},
+        {"id": 179, "question": "下列哪一個地方是明鄭時期對外貿易的重要港口？", "options": ["安平", "花蓮", "蘇澳", "臺中"], "answer": "安平"},
+        {"id": 180, "question": "鄭氏政權為了增加收入，對過往船隻收取什麼？", "options": ["關稅", "保護費", "過路費", "清潔費"], "answer": "關稅"},
+        {"id": 181, "question": "關於十三行人的敘述，何者錯誤？", "options": ["住在山洞裡", "已有煉鐵技術", "會製作陶器", "有貿易行為"], "answer": "住在山洞裡"},
+        {"id": 182, "question": "關於長濱文化的敘述，何者錯誤？", "options": ["已知農耕", "使用打製石器", "已知用火", "採集漁獵維生"], "answer": "已知農耕"},
+        {"id": 183, "question": "關於卑南文化的敘述，何者錯誤？", "options": ["使用鐵器", "有石板棺", "使用玉器", "有農業"], "answer": "使用鐵器"},
+        {"id": 184, "question": "下列哪一個不是原住民族對自然的態度？", "options": ["人定勝天，盡情破壞", "尊重萬物", "永續利用", "遵守禁忌"], "answer": "人定勝天，盡情破壞"},
+        {"id": 185, "question": "「祀典武廟」是明鄭時期建立的，主要祭祀誰？", "options": ["關羽", "孔子", "鄭成功", "岳飛"], "answer": "關羽"},
+        {"id": 186, "question": "明鄭時期，官方推動的文化主流是？", "options": ["漢人文化（儒家）", "西洋文化", "日本文化", "原住民文化"], "answer": "漢人文化（儒家）"},
+        {"id": 187, "question": "荷蘭人在臺灣的統治結束於哪個世紀？", "options": ["17世紀", "16世紀", "18世紀", "19世紀"], "answer": "17世紀"},
+        {"id": 188, "question": "鄭成功攻臺時，荷蘭長官是誰？", "options": ["揆一", "哥倫布", "麥哲倫", "馬可波羅"], "answer": "揆一"},
+        {"id": 189, "question": "下列哪項不是史前時代台灣島內外交流的證據？", "options": ["新港文書", "玻璃珠", "瑪瑙", "銅錢"], "answer": "新港文書"},
+        {"id": 190, "question": "長濱文化遺址是在哪裡被發現的？", "options": ["海蝕洞", "河邊", "山頂", "平原"], "answer": "海蝕洞"},
+        {"id": 191, "question": "下列何者不屬於「舊石器時代」特徵？", "options": ["燒製陶器", "敲打石器", "採集", "漁獵"], "answer": "燒製陶器"},
+        {"id": 192, "question": "下列哪一個族群不屬於「高山族」（傳統分類）？", "options": ["西拉雅族", "泰雅族", "布農族", "鄒族"], "answer": "西拉雅族"},
+        {"id": 193, "question": "「巴拉告」捕魚法主要在哪個地方可見？", "options": ["花蓮馬太鞍濕地", "日月潭", "淡水河", "曾文溪"], "answer": "花蓮馬太鞍濕地"},
+        {"id": 194, "question": "歐洲人所稱的「福爾摩沙」位於哪條航線上？", "options": ["東亞貿易航線", "絲路", "香料群島航線", "大西洋航線"], "answer": "東亞貿易航線"},
+        {"id": 195, "question": "荷蘭人來臺初期，曾在哪裡築城但被明朝拆毀？", "options": ["澎湖", "金門", "馬祖", "綠島"], "answer": "澎湖"},
+        {"id": 196, "question": "西班牙人撤出臺灣的主要原因是？", "options": ["荷蘭人進攻與缺乏經濟效益", "被原住民打敗", "水土不服", "地震頻繁"], "answer": "荷蘭人進攻與缺乏經濟效益"},
+        {"id": 197, "question": "下列哪一位不是鄭氏在臺三代的統治者？", "options": ["鄭芝龍", "鄭成功", "鄭經", "鄭克塽"], "answer": "鄭芝龍"},
+        {"id": 198, "question": "清朝將臺灣納入版圖後，設臺灣府隸屬於哪一省？", "options": ["福建省", "廣東省", "浙江省", "臺灣省"], "answer": "福建省"},
+        {"id": 199, "question": "明鄭時期，臺灣的漢人移民逐漸增多，形成哪種社會結構？", "options": ["移墾社會", "工業社會", "科技社會", "遊牧社會"], "answer": "移墾社會"},
+        {"id": 200, "question": "從史前時代到明鄭時期，臺灣歷史發展的關鍵因素是？", "options": ["地理位置與海洋交流", "擁有大量石油", "面積廣大", "氣候寒冷"], "answer": "地理位置與海洋交流"}
+    ];
+
+    let currentQuestions = [];
+    let currentQuestionIndex = 0;
+    let score = 0;
+    let wrongAnswers = [];
+    let currentWrongQuestionsForReview = []; 
+    let comboStreak = 0; // 新增連擊計數變數
+    
+    // 闖關模式相關變數
+    let isStageMode = false;
+    const QUESTIONS_PER_STAGE = 20;
+
+    function shuffleArray(array) {
+        for (let i = array.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [array[i], array[j]] = [array[j], array[i]];
+        }
+        return array;
+    }
+
+    function startGame(count, stageMode = false) {
+        initAudio();
+        
+        isStageMode = stageMode;
+        if (Array.isArray(count)) {
+            currentQuestions = [...count]; 
+        } else {
+            const selectedQuestions = shuffleArray([...questionBank]).slice(0, count);
+            currentQuestions = selectedQuestions;
+        }
+
+        currentQuestionIndex = 0;
+        score = 0;
+        wrongAnswers = [];
+        currentWrongQuestionsForReview = []; 
+        comboStreak = 0; // 重置連擊
+
+        document.getElementById('start-screen').style.display = 'none';
+        document.getElementById('results-screen').style.display = 'none';
+        document.getElementById('quiz-area').style.display = 'block';
+        document.getElementById('total-question-num').innerText = currentQuestions.length;
+        document.getElementById('mode-badge').style.display = isStageMode ? 'inline-block' : 'none';
+        
+        // 重置進度條樣式
+        document.getElementById('progress-fill').style.backgroundColor = 'var(--accent-color)';
+        updateComboDisplay();
+
+        renderQuestion();
+    }
+
+    function renderQuestion() {
+        const questionData = currentQuestions[currentQuestionIndex];
+        
+        document.getElementById('current-question-num').innerText = currentQuestionIndex + 1;
+        const progressPercent = ((currentQuestionIndex) / currentQuestions.length) * 100;
+        document.getElementById('progress-fill').style.width = `${progressPercent}%`;
+        // 注意：這裡不重置顏色，讓顏色延續直到答錯
+
+        document.getElementById('question-card').innerText = questionData.question;
+
+        const optionsContainer = document.getElementById('options-grid');
+        optionsContainer.innerHTML = '';
+        
+        const shuffledOptions = shuffleArray([...questionData.options]);
+
+        shuffledOptions.forEach(option => {
+            const btn = document.createElement('div');
+            btn.className = 'option-btn';
+            btn.innerText = option;
+            btn.onclick = () => checkAnswer(btn, option, questionData.answer, questionData);
+            optionsContainer.appendChild(btn);
+        });
+
+        document.getElementById('feedback').style.display = 'none';
+        document.getElementById('next-btn').style.display = 'none';
+        
+        const allBtns = document.querySelectorAll('.option-btn');
+        allBtns.forEach(btn => btn.style.pointerEvents = 'auto');
+    }
+
+    function checkAnswer(selectedBtn, selectedOption, correctAnswer, questionData) {
+        const allBtns = document.querySelectorAll('.option-btn');
+        allBtns.forEach(btn => btn.style.pointerEvents = 'none');
+
+        const feedbackEl = document.getElementById('feedback');
+        feedbackEl.style.display = 'block';
+
+        if (selectedOption === correctAnswer) {
+            playSound('correct'); 
+            selectedBtn.classList.add('correct');
+            feedbackEl.className = 'feedback-area feedback-correct';
+            feedbackEl.innerText = '★ 答對了！太棒了！';
+            score++;
+            
+            // --- 連擊邏輯 ---
+            comboStreak++;
+            updateProgressBarColor();
+            updateComboDisplay();
+            // ----------------
+
+        } else {
+            playSound('wrong'); 
+            selectedBtn.classList.add('wrong');
+            allBtns.forEach(btn => {
+                if (btn.innerText === correctAnswer) {
+                    btn.classList.add('correct');
+                }
+            });
+            feedbackEl.className = 'feedback-area feedback-wrong';
+            feedbackEl.innerText = `X 答錯了。正確答案是：${correctAnswer}`;
+            
+            wrongAnswers.push({
+                index: currentQuestionIndex + 1,
+                question: questionData.question,
+                yourAnswer: selectedOption,
+                correctAnswer: correctAnswer
+            });
+            
+            currentWrongQuestionsForReview.push(questionData);
+
+            // --- 連擊中斷邏輯 ---
+            comboStreak = 0;
+            updateProgressBarColor(); // 變回綠色
+            updateComboDisplay();
+            // --------------------
+        }
+
+        document.getElementById('next-btn').style.display = 'block';
+    }
+    
+    // 更新進度條顏色
+    function updateProgressBarColor() {
+        const fill = document.getElementById('progress-fill');
+        if (comboStreak >= 20) {
+            fill.style.backgroundColor = '#1E90FF'; // 鑽石藍
+        } else if (comboStreak >= 10) {
+            fill.style.backgroundColor = '#DC143C'; // 熱血紅
+        } else if (comboStreak >= 5) {
+            fill.style.backgroundColor = '#FFD700'; // 金黃色
+        } else {
+            fill.style.backgroundColor = 'var(--accent-color)'; // 預設綠色
+        }
+    }
+
+    // 更新連擊文字顯示
+    function updateComboDisplay() {
+        const display = document.getElementById('combo-display');
+        if (comboStreak >= 2) {
+            display.innerText = `🔥 連對 ${comboStreak} 題！`;
+            display.style.opacity = 1;
+            // 簡單的縮放動畫
+            display.style.transform = "scale(1.2)";
+            setTimeout(() => display.style.transform = "scale(1)", 200);
+            
+            // 根據連擊數改變文字顏色
+             if (comboStreak >= 20) display.style.color = '#1E90FF';
+             else if (comboStreak >= 10) display.style.color = '#DC143C';
+             else if (comboStreak >= 5) display.style.color = '#FFD700';
+             else display.style.color = '#FF8C00';
+
+        } else {
+            display.style.opacity = 0;
+        }
+    }
+
+    function nextQuestion() {
+        currentQuestionIndex++;
+        
+        if (isStageMode && currentQuestionIndex > 0 && currentQuestionIndex < currentQuestions.length && currentQuestionIndex % QUESTIONS_PER_STAGE === 0) {
+            showStageClear();
+            return;
+        }
+
+        if (currentQuestionIndex < currentQuestions.length) {
+            renderQuestion();
+        } else {
+            showResults();
+        }
+    }
+    
+    function showStageClear() {
+        document.getElementById('stage-modal').style.display = 'flex';
+        confetti({
+            particleCount: 100,
+            spread: 70,
+            origin: { y: 0.6 }
+        });
+    }
+
+    function continueStage() {
+        document.getElementById('stage-modal').style.display = 'none';
+        renderQuestion();
+    }
+    
+    function startReviewMode() {
+        if (currentWrongQuestionsForReview.length === 0) {
+            alert("沒有錯題可以複習喔！");
+            return;
+        }
+        const reviewQuestions = shuffleArray([...currentWrongQuestionsForReview]);
+        document.getElementById('scope-name').innerText = "錯題大複習 (加油！)";
+        startGame(reviewQuestions, false); 
+    }
+
+    function showResults() {
+        document.getElementById('quiz-area').style.display = 'none';
+        document.getElementById('results-screen').style.display = 'block';
+        
+        const finalScoreEl = document.getElementById('final-score');
+        finalScoreEl.innerText = score;
+
+        const total = currentQuestions.length;
+        const percentage = (score / total) * 100;
+        let comment = '';
+
+        const reviewBtn = document.getElementById('review-wrong-btn');
+        if (currentWrongQuestionsForReview.length > 0) {
+            reviewBtn.style.display = 'inline-block';
+        } else {
+            reviewBtn.style.display = 'none';
+        }
+
+        if (percentage === 100) {
+            comment = "太神啦！全部答對！完美的表現！🏆";
+            const duration = 3000;
+            const end = Date.now() + duration;
+
+            (function frame() {
+                confetti({
+                    particleCount: 5,
+                    angle: 60,
+                    spread: 55,
+                    origin: { x: 0 }
+                });
+                confetti({
+                    particleCount: 5,
+                    angle: 120,
+                    spread: 55,
+                    origin: { x: 1 }
+                });
+                if (Date.now() < end) {
+                    requestAnimationFrame(frame);
+                }
+            }());
+        } else if (percentage >= 80) {
+            comment = "非常優秀！六號叔叔為你驕傲！✨";
+            confetti({
+                particleCount: 150,
+                spread: 70,
+                origin: { y: 0.6 }
+            });
+        } else if (percentage >= 60) {
+            comment = "還不錯喔！再複習一下會更強！📚";
+        } else {
+            comment = "別灰心，多看幾次解析卷再來挑戰！💪";
+        }
+
+        document.getElementById('comment').innerText = comment;
+
+        const reviewArea = document.getElementById('review-area');
+        const reviewList = document.getElementById('review-list');
+        reviewList.innerHTML = '';
+
+        if (wrongAnswers.length > 0) {
+            reviewArea.style.display = 'block';
+            wrongAnswers.forEach(item => {
+                const div = document.createElement('div');
+                div.className = 'review-item';
+                div.innerHTML = `
+                    <p style="margin:5px 0;"><strong>第 ${item.index} 題：</strong>${item.question}</p>
+                    <p style="margin:5px 0; color:#dc3545;">你的答案：${item.yourAnswer}</p>
+                    <p style="margin:5px 0; color:#28a745;">正確答案：${item.correctAnswer}</p>
+                `;
+                reviewList.appendChild(div);
+            });
+        } else {
+            reviewArea.style.display = 'none';
+        }
+    }
+</script>
+
+</body>
+</html>
